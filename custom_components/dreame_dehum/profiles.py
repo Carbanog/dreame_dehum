@@ -133,7 +133,7 @@ def get_profile(model: str, *, power_control: bool = False) -> Profile | None:
     profile = next((p for p in PROFILES if p.model == model), None)
     if profile is DD20 and power_control:
         return replace(
-            profile,
-            props=tuple(replace(p, values=DD20_POWER_VALUES) if p.key == "power" else p for p in profile.props),
+            DD20,
+            props=tuple(replace(p, values=DD20_POWER_VALUES) if p.key == "power" else p for p in DD20.props),
         )
     return profile

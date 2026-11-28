@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.components.switch import SwitchEntity
-
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -27,7 +26,6 @@ async def async_setup_entry(
 
 class DreameDehumSwitch(DreameDehumEntity, SwitchEntity):
     """The DD20 power control."""
-
 
     @property
     def is_on(self) -> bool | None:
