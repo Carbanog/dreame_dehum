@@ -198,7 +198,9 @@ class DreameCloud:
             raise CannotConnect("Unexpected Dreame routing information")
         prefix = f"-{match[1]}"
         payload = {"did": did, "id": 1, "data": {"did": did, "id": 1, "method": method, "params": params}}
-        body = await self._post_json(f"/dreame-iot-com{prefix}/device/sendCommand", payload)
+        body = await self._post_json(
+            f"/dreame-iot-com{prefix}/device/sendCommand", payload, reauth=method == "get_properties"
+        )
         if body.get("code") != 0:
             raise CommandFailed(f"{method} rejected by Dreamehome")
         data = body.get("data")

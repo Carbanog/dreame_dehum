@@ -76,6 +76,7 @@ async def test_beta_limits_writes_to_mapped_dd20_properties() -> None:
 
     await cloud.set_property("4242", host, 2, 1, 2)
     transport.assert_awaited_once()
+    assert transport.call_args.kwargs["reauth"] is False
     assert transport.call_args.args[1]["data"] == {
         "did": "4242",
         "id": 1,
