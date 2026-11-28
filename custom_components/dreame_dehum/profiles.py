@@ -8,7 +8,7 @@ PROFILES.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from enum import StrEnum
 
 
@@ -86,7 +86,7 @@ class Profile:
 DD20_AUTO, DD20_SLEEP, DD20_DRY, DD20_CUSTOM = 0, 1, 2, 3
 _DD20_POWER_ON, _DD20_POWER_OFF, _DD20_PREHEATING = 1, 2, 3
 DD20_POWER_ADDRESS = (2, 1)
-DD20_POWER_VALUES = frozenset({_DD20_POWER_ON, _DD20_POWER_OFF})
+_ON_OFF = frozenset({0, 1})
 
 # The lab polls addresses checked against the app or the upstream DD20 profile.
 DD20 = Profile(
@@ -98,6 +98,7 @@ DD20 = Profile(
             "power",
             *DD20_POWER_ADDRESS,
             Kind.BINARY_SENSOR,
+            values=frozenset({_DD20_POWER_ON, _DD20_POWER_OFF}),
             options={_DD20_POWER_OFF: "off", _DD20_PREHEATING: "preheating", _DD20_POWER_ON: "on"},
         ),
         Prop(
@@ -105,19 +106,20 @@ DD20 = Profile(
             2,
             3,
             Kind.MODE,
+            values=frozenset({DD20_AUTO, DD20_SLEEP, DD20_DRY, DD20_CUSTOM}),
             options={DD20_AUTO: "auto", DD20_SLEEP: "sleep", DD20_DRY: "dry", DD20_CUSTOM: "custom"},
         ),
-        Prop("fan_speed", 2, 4, Kind.SELECT, options={0: "low", 1: "high"}),
-        Prop("target_humidity", 2, 5, Kind.TARGET_HUMIDITY),
-        Prop("auto_air_dry", 2, 6, Kind.BINARY_SENSOR),
-        Prop("air_drying", 2, 10, Kind.BINARY_SENSOR),
+        Prop("fan_speed", 2, 4, Kind.SELECT, values=_ON_OFF, options={0: "low", 1: "high"}),
+        Prop("target_humidity", 2, 5, Kind.TARGET_HUMIDITY, values=frozenset(range(40, 81, 5))),
+        Prop("auto_air_dry", 2, 6, Kind.BINARY_SENSOR, values=_ON_OFF),
+        Prop("air_drying", 2, 10, Kind.BINARY_SENSOR, values=_ON_OFF),
         Prop("humidity", 3, 2, Kind.HUMIDITY),
-        Prop("key_tone", 4, 1, Kind.BINARY_SENSOR),
-        Prop("child_lock", 5, 1, Kind.BINARY_SENSOR),
-        Prop("timer_on", 7, 1, Kind.BINARY_SENSOR),
-        Prop("timer_hours", 7, 2, Kind.NUMBER),
-        Prop("plasma", 7, 6, Kind.BINARY_SENSOR),
-        Prop("swing", 7, 7, Kind.BINARY_SENSOR),
+        Prop("key_tone", 4, 1, Kind.BINARY_SENSOR, values=_ON_OFF),
+        Prop("child_lock", 5, 1, Kind.BINARY_SENSOR, values=_ON_OFF),
+        Prop("timer_on", 7, 1, Kind.BINARY_SENSOR, values=frozenset({0})),
+        Prop("timer_hours", 7, 2, Kind.NUMBER, values=frozenset(range(1, 13))),
+        Prop("plasma", 7, 6, Kind.BINARY_SENSOR, values=_ON_OFF),
+        Prop("swing", 7, 7, Kind.BINARY_SENSOR, values=_ON_OFF),
     ),
     power_on=_DD20_POWER_ON,
     power_off=_DD20_POWER_OFF,
@@ -128,12 +130,9 @@ DD20 = Profile(
 PROFILES: tuple[Profile, ...] = (DD20,)
 
 
-def get_profile(model: str, *, power_control: bool = False) -> Profile | None:
-    """Return the exact model profile with the requested lab capabilities."""
-    profile = next((p for p in PROFILES if p.model == model), None)
-    if profile is DD20 and power_control:
-        return replace(
-            DD20,
-            props=tuple(replace(p, values=DD20_POWER_VALUES) if p.key == "power" else p for p in DD20.props),
-        )
-    return profile
+DD20_WRITE_VALUES = {prop.address: prop.values for prop in DD20.props if prop.values is not None}
+
+
+def get_profile(model: str) -> Profile | None:
+    """Return the profile for a model ID, or None if it isn't supported."""
+    return next((p for p in PROFILES if p.model == model), None)

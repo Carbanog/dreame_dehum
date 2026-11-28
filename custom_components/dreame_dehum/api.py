@@ -18,7 +18,7 @@ from typing import Any
 import aiohttp
 
 from .const import REGIONS
-from .profiles import DD20_POWER_ADDRESS, DD20_POWER_VALUES
+from .profiles import DD20_WRITE_VALUES
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -59,9 +59,9 @@ class DreameCloud:
     """One signed-in Dreame account."""
 
     def __init__(
-        self, session: aiohttp.ClientSession, username: str, password: str, region: str, *, power_control: bool = False
+        self, session: aiohttp.ClientSession, username: str, password: str, region: str, *, dd20_control: bool = False
     ) -> None:
-        self._power_control = power_control
+        self._dd20_control = dd20_control
         if region not in REGIONS:
             raise CannotConnect("Unsupported Dreame region")
         self._session = session
@@ -188,7 +188,7 @@ class DreameCloud:
             raise CannotConnect("Unexpected device list") from err
 
     async def _command(self, did: str, host: str | None, method: str, params: Any) -> Any:
-        if method != "get_properties" and not (method == "set_properties" and self._power_control):
+        if method != "get_properties" and not (method == "set_properties" and self._dd20_control):
             raise CommandFailed("The laboratory integration is read-only")
         if not isinstance(host, str) or not (
             match := re.fullmatch(rf"([0-9]{{1,6}})\.mt\.{self._region}\.iot\.dreame\.tech:([0-9]{{1,5}})", host)
@@ -226,18 +226,25 @@ class DreameCloud:
 
     async def set_property(self, did: str, host: str | None, siid: int, piid: int, value: Any) -> None:
         """Write one property. Never retried: a timed-out write may still have happened."""
-        if not self._power_control:
+        if not self._dd20_control:
             raise CommandFailed("The laboratory integration is read-only")
-        if (siid, piid) != DD20_POWER_ADDRESS or type(value) is not int or value not in DD20_POWER_VALUES:
-            raise CommandFailed("Only DD20 power values are allowed")
+        allowed = DD20_WRITE_VALUES.get((siid, piid))
+        if (
+            type(siid) is not int
+            or type(piid) is not int
+            or type(value) is not int
+            or not allowed
+            or value not in allowed
+        ):
+            raise CommandFailed("The DD20 profile does not allow this property or value")
 
         result = await self._command(
             did, host, "set_properties", [{"did": did, "siid": siid, "piid": piid, "value": value}]
         )
         if not isinstance(result, list) or len(result) != 1 or not isinstance(result[0], dict):
-            raise CommandFailed("Dreamehome did not confirm the power command")
+            raise CommandFailed("Dreamehome did not confirm the command")
         if type(code := result[0].get("code")) is not int or code != 0:
-            raise CommandFailed("Dreamehome rejected the power command")
+            raise CommandFailed("Dreamehome rejected the command")
 
     async def call_action(self, did: str, host: str | None, siid: int, aiid: int) -> None:
         """Run one action. Never retried: retrying a power toggle could switch it twice."""

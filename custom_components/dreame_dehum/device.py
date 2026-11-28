@@ -39,51 +39,47 @@ class DreameDevice:
     async def write(self, key: str, value: int) -> None:
         """Write a property, if the profile allows that value."""
         prop = self.profile.prop(key)
-        if prop is None or not prop.writable:
+        if prop is None or prop.values is None:
             raise NotAllowed(f"{self.profile.name}: {key} can't be written")
-        if value not in prop.values:  # type: ignore[operator]
+        if type(value) is not int or value not in prop.values:
             raise NotAllowed(f"{self.profile.name}: {value} isn't an allowed value for {key}")
         await self.cloud.set_property(self.did, self.host, prop.siid, prop.piid, value)
 
     # --- dehumidifier operations -------------------------------------------
 
     def is_on(self, data: dict[str, Any]) -> bool:
-        return data.get("power") == self.profile.power_on
+        value = data.get("power")
+        return type(value) is int and value == self.profile.power_on
 
     async def set_power(self, on: bool) -> None:
         """Request power and let the next poll report the actual phase."""
         value = self.profile.power_on if on else self.profile.power_off
         await self.write("power", value)
 
-    async def set_fan_speed(self, data: dict[str, Any], speed: int) -> dict[str, Any]:
-        """Set the fan speed, switching to the manual mode first when needed."""
-        written: dict[str, Any] = {}
-        manual = self.profile.manual_mode
-        if manual is not None and data.get("mode") != manual:
-            await self.write("mode", manual)
-            written["mode"] = manual
+    async def set_fan_speed(self, data: dict[str, Any], speed: int) -> None:
+        """Adjust the fan while the DD20 is in Custom mode."""
+        if data.get("mode") != self.profile.manual_mode:
+            raise NotAllowed("Select Custom mode before changing the fan speed")
         await self.write("fan_speed", speed)
-        written["fan_speed"] = speed
-        return written
 
-    async def set_air_drying(self, data: dict[str, Any], on: bool) -> dict[str, Any]:
-        """Start or stop the self-drying cycle. It can only start while the unit is on."""
-        if not on:
-            await self.write("air_drying", 0)
-            return {"air_drying": 0, "air_dry_remaining": 0, "air_dry_duration": 0}
-        if not self.is_on(data):
+    async def set_target_humidity(self, data: dict[str, Any], value: float) -> None:
+        """Adjust the humidity target while the DD20 is in Custom mode."""
+        if data.get("mode") != self.profile.manual_mode:
+            raise NotAllowed("Select Custom mode before changing the humidity target")
+        await self.write("target_humidity", self.snap_humidity(value))
+
+    async def set_air_drying(self, data: dict[str, Any], on: bool) -> None:
+        """Start or stop the self-drying cycle."""
+        if on and not self.is_on(data):
             raise NotAllowed("Air drying can only be started while the dehumidifier is on")
-        await self.write("air_drying", 1)
-        # What the unit does when the cycle starts: it goes to standby for the 40 minutes.
-        return {"air_drying": 1, "power": self.profile.power_off, "air_dry_duration": 2400, "air_dry_remaining": 2400}
+        await self.write("air_drying", int(on))
 
-    async def set_timer(self, hours: int) -> dict[str, Any]:
+    async def set_timer(self, hours: int) -> None:
         """Set the timer to a number of hours, or cancel it with 0."""
         if hours == 0:
             await self.write("timer_on", 0)
-            return {"timer_on": 0, "timer_hours": 0}
-        await self.write("timer_hours", hours)
-        return {"timer_on": 1, "timer_hours": hours}
+        else:
+            await self.write("timer_hours", hours)
 
     def snap_humidity(self, humidity: float) -> int:
         """Round a target humidity to the nearest value the model accepts."""

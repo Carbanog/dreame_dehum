@@ -1,9 +1,9 @@
-"""The timer."""
+"""Target humidity and timer controls."""
 
 from __future__ import annotations
 
 from homeassistant.components.number import NumberDeviceClass, NumberEntity, NumberMode
-from homeassistant.const import EntityCategory, UnitOfTime
+from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -16,11 +16,14 @@ PARALLEL_UPDATES = 1
 async def async_setup_entry(
     hass: HomeAssistant, entry: DreameDehumConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
-    """Add the timer if the profile can set it."""
+    """Add controls for the humidity target and the timer."""
     coordinator = entry.runtime_data
     prop = coordinator.device.profile.prop("timer_hours")
     if prop and prop.writable:
         async_add_entities([DreameDehumTimer(coordinator)])
+    target = coordinator.device.profile.prop("target_humidity")
+    if target and target.values:
+        async_add_entities([DreameDehumHumidityTarget(coordinator, target.values)])
 
 
 class DreameDehumTimer(DreameDehumEntity, NumberEntity):
@@ -44,9 +47,33 @@ class DreameDehumTimer(DreameDehumEntity, NumberEntity):
         return self.coordinator.last_update_success
 
     @property
-    def native_value(self) -> float:
+    def native_value(self) -> float | None:
+        if self.data.get("timer_on") == 0:
+            return 0
         value = self.raw_value
-        return value if isinstance(value, (int, float)) else 0
+        return value if type(value) is int and 1 <= value <= self.native_max_value else None
 
     async def async_set_native_value(self, value: float) -> None:
         await self.coordinator.async_command(self.device.set_timer(int(value)))
+
+
+class DreameDehumHumidityTarget(DreameDehumEntity, NumberEntity):
+    """The DD20 humidity setting in Custom mode."""
+
+    _attr_device_class = NumberDeviceClass.HUMIDITY
+    _attr_native_unit_of_measurement = PERCENTAGE
+    _attr_mode = NumberMode.SLIDER
+
+    def __init__(self, coordinator: DreameDehumCoordinator, values: frozenset[int]) -> None:
+        super().__init__(coordinator, "target_humidity")
+        self._attr_native_min_value = min(values)
+        self._attr_native_max_value = max(values)
+        self._attr_native_step = self.profile.humidity_step
+
+    @property
+    def native_value(self) -> float | None:
+        value = self.raw_value
+        return value if type(value) is int and self.native_min_value <= value <= self.native_max_value else None
+
+    async def async_set_native_value(self, value: float) -> None:
+        await self.coordinator.async_command(self.device.set_target_humidity(self.data, value))

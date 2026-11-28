@@ -10,7 +10,6 @@ from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
-    BooleanSelector,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -28,7 +27,6 @@ from .const import (
     CONF_DID,
     CONF_HOST,
     CONF_MODEL,
-    CONF_POWER_CONTROL,
     CONF_REGION,
     CONF_SCAN_INTERVAL,
     DEFAULT_REGION,
@@ -38,7 +36,7 @@ from .const import (
     MIN_SCAN_INTERVAL,
     REGIONS,
 )
-from .profiles import DD20, get_profile
+from .profiles import get_profile
 
 _PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
@@ -170,7 +168,7 @@ class DreameDehumConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class DreameDehumOptionsFlow(OptionsFlow):
-    """Polling interval and optional lab power control."""
+    """Polling interval."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Show the options."""
@@ -192,10 +190,4 @@ class DreameDehumOptionsFlow(OptionsFlow):
                 ),
             }
         )
-        if self.config_entry.data[CONF_MODEL] == DD20.model:
-            schema = schema.extend(
-                {
-                    vol.Optional(CONF_POWER_CONTROL, default=options.get(CONF_POWER_CONTROL, False)): BooleanSelector(),
-                }
-            )
         return self.async_show_form(step_id="init", data_schema=schema)

@@ -1,19 +1,4 @@
 {
-  "options": {
-    "step": {
-      "init": {
-        "title": "Opciones del deshumidificador Dreame",
-        "data": {
-          "scan_interval": "Intervalo de actualización",
-          "power_control": "Activar control experimental de encendido"
-        },
-        "data_description": {
-          "scan_interval": "Frecuencia con la que se consulta el estado en Dreamehome.",
-          "power_control": "Añade un interruptor de encendido y apagado para probarlo con el DD20."
-        }
-      }
-    }
-  },
   "entity": {
     "sensor": {
       "power": {
@@ -50,11 +35,6 @@
         }
       }
     },
-    "switch": {
-      "power": {
-        "name": "Control de encendido"
-      }
-    },
     "binary_sensor": {
       "power": {
         "name": "Encendido"
@@ -79,6 +59,55 @@
       },
       "swing": {
         "name": "Oscilación"
+      }
+    },
+    "select": {
+      "mode": {
+        "name": "Cambiar modo",
+        "state": {
+          "auto": "Auto",
+          "sleep": "Modo sueño",
+          "dry": "Modo secado de colada",
+          "custom": "Personalizado"
+        }
+      },
+      "fan_speed": {
+        "name": "Cambiar velocidad del ventilador",
+        "state": {
+          "low": "Baja",
+          "high": "Alta"
+        }
+      }
+    },
+    "number": {
+      "target_humidity": {
+        "name": "Ajustar consigna de humedad"
+      },
+      "timer_hours": {
+        "name": "Ajustar temporizador"
+      }
+    },
+    "switch": {
+      "power": {
+        "name": "Control de encendido"
+      },
+      "auto_air_dry": {
+        "name": "Control de secado automático"
+      },
+      "air_drying": {
+        "name": "Control de secado de aire"
+      },
+      "child_lock": {
+        "name": "Control de bloqueo infantil"
+      },
+      "key_tone": {
+        "name": "Control de tono de tecla"
+      },
+      "plasma": {
+        "name": "Control de plasma"
+      },
+      "swing": {
+        "name": "Control de oscilación"
       }
     }
   }

@@ -79,8 +79,17 @@
       }
     },
     "select": {
+      "mode": {
+        "name": "Imposta modalità",
+        "state": {
+          "auto": "Automatica",
+          "sleep": "Notte",
+          "dry": "Asciugatura",
+          "custom": "Personalizzata"
+        }
+      },
       "fan_speed": {
-        "name": "Velocità ventola",
+        "name": "Imposta velocità ventola",
         "state": {
           "low": "Bassa",
           "high": "Alta"
@@ -88,11 +97,14 @@
       }
     },
     "switch": {
-      "air_drying": {
-        "name": "Asciugatura interna"
+      "power": {
+        "name": "Controllo accensione"
       },
       "auto_air_dry": {
         "name": "Asciugatura automatica allo spegnimento"
+      },
+      "air_drying": {
+        "name": "Asciugatura interna"
       },
       "child_lock": {
         "name": "Blocco bambini"
@@ -133,8 +145,11 @@
       }
     },
     "number": {
+      "target_humidity": {
+        "name": "Imposta umidità obiettivo"
+      },
       "timer_hours": {
-        "name": "Timer"
+        "name": "Imposta timer"
       }
     }
   },

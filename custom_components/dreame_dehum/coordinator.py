@@ -98,11 +98,7 @@ class DreameDehumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def async_write(self, key: str, value: int) -> None:
         """Write one property."""
 
-        async def _write() -> dict[str, Any]:
-            await self.device.write(key, value)
-            return {key: value}
-
-        await self.async_command(_write())
+        await self.async_command(self.device.write(key, value))
 
     async def async_shutdown(self) -> None:
         """Cancel a pending post-write refresh."""

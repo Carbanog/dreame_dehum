@@ -42,12 +42,10 @@
       "init": {
         "title": "Dreame Dehumidifier options",
         "data": {
-          "scan_interval": "Update interval",
-          "power_control": "Enable experimental power control"
+          "scan_interval": "Update interval"
         },
         "data_description": {
-          "scan_interval": "How often to read the dehumidifier. Shorter intervals mean more requests to Dreame's cloud.",
-          "power_control": "Expose an on/off switch for hardware testing on the DD20."
+          "scan_interval": "How often to read the dehumidifier. Shorter intervals mean more requests to Dreame's cloud."
         }
       }
     }
@@ -100,11 +98,6 @@
         }
       }
     },
-    "switch": {
-      "power": {
-        "name": "Power control"
-      }
-    },
     "binary_sensor": {
       "power": {
         "name": "Power"
@@ -129,6 +122,55 @@
       },
       "swing": {
         "name": "Oscillation"
+      }
+    },
+    "select": {
+      "mode": {
+        "name": "Set mode",
+        "state": {
+          "auto": "Auto",
+          "sleep": "Sleep",
+          "dry": "Laundry drying",
+          "custom": "Custom"
+        }
+      },
+      "fan_speed": {
+        "name": "Set fan speed",
+        "state": {
+          "low": "Low",
+          "high": "High"
+        }
+      }
+    },
+    "number": {
+      "target_humidity": {
+        "name": "Set target humidity"
+      },
+      "timer_hours": {
+        "name": "Set timer"
+      }
+    },
+    "switch": {
+      "power": {
+        "name": "Power control"
+      },
+      "auto_air_dry": {
+        "name": "Automatic drying control"
+      },
+      "air_drying": {
+        "name": "Air drying control"
+      },
+      "child_lock": {
+        "name": "Child lock control"
+      },
+      "key_tone": {
+        "name": "Key tone control"
+      },
+      "plasma": {
+        "name": "Plasma control"
+      },
+      "swing": {
+        "name": "Swing control"
       }
     }
   },

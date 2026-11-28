@@ -1,12 +1,8 @@
 # Dreame DD20 para Home Assistant
 
-Supervisa la humedad y el estado del deshumidificador Dreame DD20 desde Home Assistant. La integración consulta la nube de Dreamehome y expone **14 entidades de solo lectura** para paneles, historiales y automatizaciones basadas en el estado.
+Supervisa y ajusta el deshumidificador Dreame DD20 desde Home Assistant a través de la nube de Dreamehome.
 
 ![Ilustración de un deshumidificador blanco sobre un fondo azul claro](assets/dd20-cover.jpg)
-
-## Beta de control de encendido
-
-Esta beta añade un interruptor de encendido y apagado por Dreamehome para validar en una instancia de pruebas. En las opciones de la integración, activa **Activar control experimental de encendido**. Al desactivarlo, la integración vuelve a exponer solo los sensores. El interruptor refleja el estado leído del DD20 después de enviar el comando.
 
 ## Compatibilidad
 
@@ -17,7 +13,7 @@ Esta beta añade un interruptor de encendido y apagado por Dreamehome para valid
 | Configuración | DD20 vinculado a una cuenta de Dreamehome |
 | Conexión | Nube de Dreamehome mediante HTTPS, con sondeo cada 30 segundos por defecto |
 
-La integración es comunitaria. El cambio de modo y los demás ajustes se realizan desde Dreamehome o desde el panel del aparato. El acceso LAN y el estado del prefiltro están pendientes.
+La integración es comunitaria. Esta beta expone los controles directamente y conserva los 14 sensores anteriores. Los comandos están pendientes de validar en un DD20 físico. El acceso LAN y el estado del prefiltro están pendientes.
 
 ## Instalación desde Marketplace
 
@@ -42,6 +38,15 @@ Consulta la [guía oficial de Marketplace](https://www.home-assistant.io/integra
 | Secado | Secado de aire y ajuste de secado automático tras el apagado |
 
 El sensor binario **Encendido** se activa desde el precalentamiento. Una transición corta puede ocurrir entre dos sondeos. La consigna se contrastó con Dreamehome en modo **Personalizado**.
+
+## Controles
+
+- Encendido y apagado, modo, oscilación, bloqueo infantil, tono de tecla y plasma.
+- Consigna de **40 a 80 %** en pasos de **5 %** y velocidad del ventilador. Selecciona **Personalizado** y espera a que se refleje el modo antes de cambiar esos ajustes.
+- Temporizador de **1 a 12 horas**. Ajusta a **0** para cancelarlo.
+- Secado de aire y secado automático tras el apagado. El secado manual puede iniciarse cuando el DD20 está encendido.
+
+Al instalar la beta, los controles se muestran sin configuración adicional. Al cambiar un ajuste, Home Assistant espera la lectura de Dreamehome para mostrar el estado.
 
 ## Ayuda y privacidad
 

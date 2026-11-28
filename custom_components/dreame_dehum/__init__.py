@@ -10,22 +10,20 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import AuthFailed, DreameCloud, DreameError
-from .const import CONF_DID, CONF_HOST, CONF_MODEL, CONF_POWER_CONTROL, CONF_REGION, DOMAIN
+from .const import CONF_DID, CONF_HOST, CONF_MODEL, CONF_REGION, DOMAIN
 from .coordinator import DreameDehumConfigEntry, DreameDehumCoordinator
 from .device import DreameDevice
-from .profiles import Profile, get_profile
+from .profiles import DD20, get_profile
 
 _LOGGER = logging.getLogger(__name__)
 
 PLATFORMS = [
     Platform.BINARY_SENSOR,
     Platform.SENSOR,
+    Platform.SWITCH,
+    Platform.SELECT,
+    Platform.NUMBER,
 ]
-
-
-def _platforms(profile: Profile) -> list[Platform]:
-    power = profile.prop("power")
-    return [*PLATFORMS, Platform.SWITCH] if power and power.writable else PLATFORMS
 
 
 def _issue_id(entry: DreameDehumConfigEntry) -> str:
@@ -35,7 +33,7 @@ def _issue_id(entry: DreameDehumConfigEntry) -> str:
 async def async_setup_entry(hass: HomeAssistant, entry: DreameDehumConfigEntry) -> bool:
     """Set up one dehumidifier."""
     model = entry.data[CONF_MODEL]
-    profile = get_profile(model, power_control=entry.options.get(CONF_POWER_CONTROL) is True)
+    profile = get_profile(model)
     if profile is None:
         # Guessing at commands can upset some models, so unknown ones get no entities.
         ir.async_create_issue(
@@ -50,13 +48,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: DreameDehumConfigEntry) 
         entry.runtime_data = None  # type: ignore[assignment]
         return True
 
-    power = profile.prop("power")
     cloud = DreameCloud(
         async_get_clientsession(hass),
         entry.data[CONF_USERNAME],
         entry.data[CONF_PASSWORD],
         entry.data[CONF_REGION],
-        power_control=bool(power and power.writable),
+        dd20_control=profile is DD20,
     )
     did = entry.data[CONF_DID]
     host = entry.data.get(CONF_HOST)
@@ -78,7 +75,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DreameDehumConfigEntry) 
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
 
-    await hass.config_entries.async_forward_entry_setups(entry, _platforms(profile))
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     return True
 
@@ -92,7 +89,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: DreameDehumConfigEntry)
     if entry.runtime_data is None:
         ir.async_delete_issue(hass, DOMAIN, _issue_id(entry))
         return True
-    return await hass.config_entries.async_unload_platforms(entry, _platforms(entry.runtime_data.device.profile))
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: DreameDehumConfigEntry) -> None:

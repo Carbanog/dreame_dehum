@@ -1,4 +1,4 @@
-"""Settings with named options: the fan speed."""
+"""Operating mode and fan speed controls."""
 
 from __future__ import annotations
 
@@ -20,8 +20,8 @@ async def async_setup_entry(
     coordinator = entry.runtime_data
     async_add_entities(
         DreameDehumSelect(coordinator, prop.key)
-        for prop in coordinator.device.profile.of_kind(Kind.SELECT)
-        if prop.writable and prop.options
+        for prop in coordinator.device.profile.props
+        if prop.kind in (Kind.MODE, Kind.SELECT) and prop.writable and prop.options
     )
 
 
@@ -35,12 +35,13 @@ class DreameDehumSelect(DreameDehumEntity, SelectEntity):
 
     @property
     def current_option(self) -> str | None:
-        return self._values.get(self.raw_value)  # type: ignore[arg-type]
+        value = self.raw_value
+        return self._values.get(value) if type(value) is int else None
 
     async def async_select_option(self, option: str) -> None:
         value = next(v for v, name in self._values.items() if name == option)
         if self._key == "fan_speed":
-            # The fan speed can only be set in the manual mode; switch to it first.
+            # The user selects Custom mode explicitly before adjusting the fan.
             await self.coordinator.async_command(self.device.set_fan_speed(self.data, value))
         else:
             await self.coordinator.async_write(self._key, value)

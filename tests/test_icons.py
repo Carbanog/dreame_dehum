@@ -23,4 +23,10 @@ def test_every_read_only_entity_has_an_icon() -> None:
         for prop in profile.props:
             platform = "binary_sensor" if prop.kind is Kind.BINARY_SENSOR else "sensor"
             assert prop.key in ICONS[platform], prop.key
-            assert not prop.writable
+            if prop.writable and prop.key != "timer_on":
+                if prop.kind is Kind.BINARY_SENSOR:
+                    assert prop.key in ICONS["switch"]
+                elif prop.kind in (Kind.MODE, Kind.SELECT):
+                    assert prop.key in ICONS["select"]
+                else:
+                    assert prop.key in ICONS["number"]
