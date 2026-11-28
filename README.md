@@ -15,14 +15,16 @@ Supervisa la humedad y el estado del deshumidificador Dreame DD20 desde Home Ass
 
 La integración es comunitaria y se centra en la supervisión. El encendido, el cambio de modo y los demás ajustes se realizan desde Dreamehome o desde el panel del aparato. El acceso LAN y el estado del prefiltro están pendientes.
 
-## Instalación con HACS
+## Instalación desde Marketplace
 
-1. En **HACS**, abre el menú **⋮ → Repositorios personalizados**, añade `https://github.com/Carbanog/dreame_dehum` y selecciona el tipo **Integración**.
-2. Busca **Dreame Dehumidifier**, descarga la versión de [Releases](https://github.com/Carbanog/dreame_dehum/releases) y reinicia Home Assistant.
-3. Ve a **Ajustes → Dispositivos y servicios → Añadir integración** y elige **Dreame Dehumidifier**.
-4. Introduce las credenciales en Home Assistant, selecciona la región de tu cuenta de Dreamehome y elige el DD20.
+1. En Home Assistant, abre **Ajustes → Marketplace** y selecciona **Añadir desde enlace**.
+2. Introduce `https://github.com/Carbanog/dreame_dehum` y selecciona **Añadir**. Conecta tu cuenta de GitHub si Marketplace lo solicita.
+3. Abre **Dreame Dehumidifier**, selecciona **Instalar** y revisa que el cuadro muestre la versión `v0.1.8` o una posterior. Reinicia Home Assistant si se indica.
+4. Si no se abre la configuración al terminar, ve a **Ajustes → Dispositivos y servicios → Añadir integración** y elige **Dreame Dehumidifier**. Introduce las credenciales en Home Assistant, selecciona la región de tu cuenta de Dreamehome y elige el DD20.
 
-Si ya usas la versión de laboratorio desde `main`, selecciona la release desde **HACS → Dreame Dehumidifier → Volver a descargar** y reinicia. Conserva la entrada de integración para mantener las entidades existentes. El proyecto original comparte el dominio `dreame_dehum`, así que usa una sola variante por instalación.
+Si ya tienes instalada la versión de laboratorio, busca la actualización en **Ajustes → Actualizaciones**. Conserva la entrada de integración para mantener las entidades existentes y reinicia después de actualizar. El proyecto original comparte el dominio `dreame_dehum`, así que usa una sola variante por instalación.
+
+Consulta la [guía oficial de Marketplace](https://www.home-assistant.io/integrations/marketplace/#custom-repositories) para conectar GitHub o añadir repositorios personalizados.
 
 ## Entidades disponibles
 
