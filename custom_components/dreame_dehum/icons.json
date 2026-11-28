@@ -33,6 +33,11 @@
         }
       }
     },
+    "switch": {
+      "power": {
+        "default": "mdi:power"
+      }
+    },
     "binary_sensor": {
       "power": {
         "default": "mdi:power"

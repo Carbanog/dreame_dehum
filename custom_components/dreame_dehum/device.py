@@ -50,10 +50,10 @@ class DreameDevice:
     def is_on(self, data: dict[str, Any]) -> bool:
         return data.get("power") == self.profile.power_on
 
-    async def set_power(self, on: bool) -> dict[str, Any]:
+    async def set_power(self, on: bool) -> None:
+        """Request power and let the next poll report the actual phase."""
         value = self.profile.power_on if on else self.profile.power_off
         await self.write("power", value)
-        return {"power": value}
 
     async def set_fan_speed(self, data: dict[str, Any], speed: int) -> dict[str, Any]:
         """Set the fan speed, switching to the manual mode first when needed."""

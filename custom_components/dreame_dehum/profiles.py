@@ -8,7 +8,7 @@ PROFILES.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 
 
@@ -85,6 +85,8 @@ class Profile:
 
 DD20_AUTO, DD20_SLEEP, DD20_DRY, DD20_CUSTOM = 0, 1, 2, 3
 _DD20_POWER_ON, _DD20_POWER_OFF, _DD20_PREHEATING = 1, 2, 3
+DD20_POWER_ADDRESS = (2, 1)
+DD20_POWER_VALUES = frozenset({_DD20_POWER_ON, _DD20_POWER_OFF})
 
 # The lab polls addresses checked against the app or the upstream DD20 profile.
 DD20 = Profile(
@@ -94,8 +96,7 @@ DD20 = Profile(
     props=(
         Prop(
             "power",
-            2,
-            1,
+            *DD20_POWER_ADDRESS,
             Kind.BINARY_SENSOR,
             options={_DD20_POWER_OFF: "off", _DD20_PREHEATING: "preheating", _DD20_POWER_ON: "on"},
         ),
@@ -127,6 +128,12 @@ DD20 = Profile(
 PROFILES: tuple[Profile, ...] = (DD20,)
 
 
-def get_profile(model: str) -> Profile | None:
-    """Return the profile for a model ID, or None if it isn't supported."""
-    return next((p for p in PROFILES if p.model == model), None)
+def get_profile(model: str, *, power_control: bool = False) -> Profile | None:
+    """Return the exact model profile with the requested lab capabilities."""
+    profile = next((p for p in PROFILES if p.model == model), None)
+    if profile is DD20 and power_control:
+        return replace(
+            profile,
+            props=tuple(replace(p, values=DD20_POWER_VALUES) if p.key == "power" else p for p in profile.props),
+        )
+    return profile

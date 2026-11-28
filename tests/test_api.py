@@ -59,3 +59,37 @@ async def test_lab_rejects_writes_before_transport() -> None:
     with pytest.raises(CommandFailed, match="read-only"):
         await cloud.call_action("4242", "10000.mt.eu.iot.dreame.tech:19973", 2, 1)
     transport.assert_not_awaited()
+
+
+async def test_beta_only_sends_allowed_power_values() -> None:
+    cloud = DreameCloud(MagicMock(), "user@example.com", "synthetic-password", "eu", power_control=True)
+    transport = AsyncMock(return_value={"code": 0, "data": {"result": [{"code": 0}]}})
+    cloud._post_json = transport  # type: ignore[method-assign]
+    host = "10000.mt.eu.iot.dreame.tech:19973"
+
+    for address, value in (((7, 7), 1), ((2, 1), 3), ((2, 1), True)):
+        with pytest.raises(CommandFailed, match="Only DD20 power"):
+            await cloud.set_property("4242", host, *address, value)
+    with pytest.raises(CommandFailed):
+        await cloud.call_action("4242", host, 2, 1)
+    transport.assert_not_awaited()
+
+    await cloud.set_property("4242", host, 2, 1, 2)
+    transport.assert_awaited_once()
+    assert transport.call_args.args[1]["data"] == {
+        "did": "4242",
+        "id": 1,
+        "method": "set_properties",
+        "params": [{"did": "4242", "siid": 2, "piid": 1, "value": 2}],
+    }
+
+
+@pytest.mark.parametrize("reply", [None, [], [{"code": -1}], [{"code": False}]])
+async def test_beta_does_not_report_success_without_device_ack(reply: Any) -> None:
+    cloud = DreameCloud(MagicMock(), "user@example.com", "synthetic-password", "eu", power_control=True)
+    transport = AsyncMock(return_value={"code": 0, "data": {"result": reply}})
+    cloud._post_json = transport  # type: ignore[method-assign]
+
+    with pytest.raises(CommandFailed):
+        await cloud.set_property("4242", "10000.mt.eu.iot.dreame.tech:19973", 2, 1, 1)
+    transport.assert_awaited_once()

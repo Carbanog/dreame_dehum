@@ -42,10 +42,12 @@
       "init": {
         "title": "Dreame Dehumidifier options",
         "data": {
-          "scan_interval": "Update interval"
+          "scan_interval": "Update interval",
+          "power_control": "Enable experimental power control"
         },
         "data_description": {
-          "scan_interval": "How often to read the dehumidifier. Shorter intervals mean more requests to Dreame's cloud."
+          "scan_interval": "How often to read the dehumidifier. Shorter intervals mean more requests to Dreame's cloud.",
+          "power_control": "Expose an on/off switch for hardware testing on the DD20."
         }
       }
     }
@@ -96,6 +98,11 @@
           "low": "Low",
           "high": "High"
         }
+      }
+    },
+    "switch": {
+      "power": {
+        "name": "Power control"
       }
     },
     "binary_sensor": {

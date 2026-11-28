@@ -1,54 +1,44 @@
-"""On/off settings: child lock, plasma, swing."""
+"""Optional DD20 power switch for hardware validation."""
 
 from __future__ import annotations
 
 from typing import Any
 
 from homeassistant.components.switch import SwitchEntity
-from homeassistant.const import EntityCategory
+
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .coordinator import DreameDehumConfigEntry, DreameDehumCoordinator
+from .coordinator import DreameDehumConfigEntry
 from .entity import DreameDehumEntity
-from .profiles import Kind
 
 PARALLEL_UPDATES = 1
-
-# Settings that change what the unit does rather than how it is configured.
-_MAIN = {"plasma", "swing", "air_drying"}
 
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: DreameDehumConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
-    """Add a switch for each writable on/off property."""
+    """Add the switch only when the exact profile allows power writes."""
     coordinator = entry.runtime_data
-    async_add_entities(
-        DreameDehumSwitch(coordinator, prop.key) for prop in coordinator.device.profile.of_kind(Kind.SWITCH)
-    )
+    power = coordinator.device.profile.prop("power")
+    if power and power.writable:
+        async_add_entities([DreameDehumSwitch(coordinator, power.key)])
 
 
 class DreameDehumSwitch(DreameDehumEntity, SwitchEntity):
-    """One on/off setting."""
+    """The DD20 power control."""
 
-    def __init__(self, coordinator: DreameDehumCoordinator, key: str) -> None:
-        super().__init__(coordinator, key)
-        if key not in _MAIN:
-            self._attr_entity_category = EntityCategory.CONFIG
 
     @property
-    def is_on(self) -> bool:
-        return bool(self.raw_value)
+    def is_on(self) -> bool | None:
+        value = self.raw_value
+        power = self.profile.prop("power")
+        if type(value) is int and power and power.options and (state := power.options.get(value)) is not None:
+            return state != "off"
+        return None
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        if self._key == "air_drying":
-            await self.coordinator.async_command(self.device.set_air_drying(self.data, True))
-        else:
-            await self.coordinator.async_write(self._key, 1)
+        await self.coordinator.async_command(self.device.set_power(True))
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        if self._key == "air_drying":
-            await self.coordinator.async_command(self.device.set_air_drying(self.data, False))
-        else:
-            await self.coordinator.async_write(self._key, 0)
+        await self.coordinator.async_command(self.device.set_power(False))

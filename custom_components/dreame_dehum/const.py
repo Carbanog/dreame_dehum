@@ -13,6 +13,7 @@ CONF_MODEL = "model"
 CONF_HOST = "host"
 CONF_MAC = "mac"
 CONF_SCAN_INTERVAL = "scan_interval"
+CONF_POWER_CONTROL = "power_control"
 
 REGIONS = ["eu", "us", "sg", "ru", "kr", "cn"]
 DEFAULT_REGION = "eu"

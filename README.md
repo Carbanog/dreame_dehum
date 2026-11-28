@@ -4,6 +4,10 @@ Supervisa la humedad y el estado del deshumidificador Dreame DD20 desde Home Ass
 
 ![Ilustración de un deshumidificador blanco sobre un fondo azul claro](assets/dd20-cover.jpg)
 
+## Beta de control de encendido
+
+Esta beta añade un interruptor de encendido y apagado por Dreamehome para validar en una instancia de pruebas. En las opciones de la integración, activa **Activar control experimental de encendido**. Al desactivarlo, la integración vuelve a exponer solo los sensores. El interruptor refleja el estado leído del DD20 después de enviar el comando.
+
 ## Compatibilidad
 
 | Requisito | Detalle |
@@ -13,7 +17,7 @@ Supervisa la humedad y el estado del deshumidificador Dreame DD20 desde Home Ass
 | Configuración | DD20 vinculado a una cuenta de Dreamehome |
 | Conexión | Nube de Dreamehome mediante HTTPS, con sondeo cada 30 segundos por defecto |
 
-La integración es comunitaria y se centra en la supervisión. El encendido, el cambio de modo y los demás ajustes se realizan desde Dreamehome o desde el panel del aparato. El acceso LAN y el estado del prefiltro están pendientes.
+La integración es comunitaria. El cambio de modo y los demás ajustes se realizan desde Dreamehome o desde el panel del aparato. El acceso LAN y el estado del prefiltro están pendientes.
 
 ## Instalación desde Marketplace
 

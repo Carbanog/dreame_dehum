@@ -1,4 +1,19 @@
 {
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opciones del deshumidificador Dreame",
+        "data": {
+          "scan_interval": "Intervalo de actualización",
+          "power_control": "Activar control experimental de encendido"
+        },
+        "data_description": {
+          "scan_interval": "Frecuencia con la que se consulta el estado en Dreamehome.",
+          "power_control": "Añade un interruptor de encendido y apagado para probarlo con el DD20."
+        }
+      }
+    }
+  },
   "entity": {
     "sensor": {
       "power": {
@@ -33,6 +48,11 @@
           "low": "Baja",
           "high": "Alta"
         }
+      }
+    },
+    "switch": {
+      "power": {
+        "name": "Control de encendido"
       }
     },
     "binary_sensor": {

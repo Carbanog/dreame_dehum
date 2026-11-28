@@ -8,7 +8,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 
 from custom_components.dreame_dehum.api import AuthFailed, CannotConnect
-from custom_components.dreame_dehum.const import DOMAIN, MAX_FAILED_POLLS
+from custom_components.dreame_dehum.const import CONF_POWER_CONTROL, CONF_SCAN_INTERVAL, DOMAIN, MAX_FAILED_POLLS
 from custom_components.dreame_dehum.diagnostics import async_get_config_entry_diagnostics
 
 from .conftest import FakeCloud, make_entry
@@ -86,6 +86,41 @@ async def test_power_sensors_report_preheating_and_keep_unknown_distinct(hass: H
     assert not cloud.writes
 
 
+async def test_dd20_power_switch_can_be_enabled_and_disabled(hass: HomeAssistant, cloud: FakeCloud) -> None:
+    entry = await _setup(hass)
+    entity_id = "switch.test_dehumidifier_power_control"
+    assert hass.states.get(entity_id) is None
+
+    options = await hass.config_entries.options.async_init(entry.entry_id)
+    await hass.config_entries.options.async_configure(
+        options["flow_id"], {CONF_SCAN_INTERVAL: 30, CONF_POWER_CONTROL: True}
+    )
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id).state == "on"
+    assert not cloud.writes
+
+    await hass.services.async_call("switch", "turn_off", {"entity_id": entity_id}, blocking=True)
+    assert cloud.writes == [("set", 2, 1, 2)]
+    assert hass.states.get(entity_id).state == "on"
+    await entry.runtime_data.async_refresh()
+    assert hass.states.get(entity_id).state == "off"
+
+    await hass.services.async_call("switch", "turn_on", {"entity_id": entity_id}, blocking=True)
+    assert cloud.writes == [("set", 2, 1, 2), ("set", 2, 1, 1)]
+    cloud.values[(2, 1)] = 3
+    await entry.runtime_data.async_refresh()
+    assert hass.states.get(entity_id).state == "on"
+    assert hass.states.get("sensor.test_dehumidifier_power_state").state == "preheating"
+
+    options = await hass.config_entries.options.async_init(entry.entry_id)
+    await hass.config_entries.options.async_configure(
+        options["flow_id"], {CONF_SCAN_INTERVAL: 30, CONF_POWER_CONTROL: False}
+    )
+    await hass.async_block_till_done()
+    state = hass.states.get(entity_id)
+    assert state is None or state.state == STATE_UNAVAILABLE
+
+
 async def test_location_property_is_never_read(hass: HomeAssistant, cloud: FakeCloud) -> None:
     await _setup(hass)
     # 7/3 holds the place name set in the app.
@@ -144,7 +179,7 @@ async def test_rejected_account_starts_reauth(hass: HomeAssistant, cloud: FakeCl
 
 
 async def test_unsupported_model_raises_issue(hass: HomeAssistant, cloud: FakeCloud) -> None:
-    entry = await _setup(hass, make_entry(model="dreame.dehum.unknown"))
+    entry = await _setup(hass, make_entry(model="dreame.dehum.unknown", options={CONF_POWER_CONTROL: True}))
     assert entry.state is ConfigEntryState.LOADED
     assert ir.async_get(hass).async_get_issue(DOMAIN, f"unsupported_model_{entry.entry_id}")
     assert not cloud.calls
