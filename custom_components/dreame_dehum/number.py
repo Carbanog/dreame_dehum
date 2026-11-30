@@ -44,7 +44,7 @@ class DreameDehumTimer(DreameDehumEntity, NumberEntity):
     @property
     def available(self) -> bool:
         # The unit may leave the hours out while no timer runs; that means 0.
-        return self.coordinator.last_update_success
+        return self.coordinator.last_update_success and ("timer_on" in self.data or "timer_hours" in self.data)
 
     @property
     def native_value(self) -> float | None:
@@ -54,7 +54,7 @@ class DreameDehumTimer(DreameDehumEntity, NumberEntity):
         return value if type(value) is int and 1 <= value <= self.native_max_value else None
 
     async def async_set_native_value(self, value: float) -> None:
-        await self.coordinator.async_command(self.device.set_timer(int(value)))
+        await self.coordinator.async_command(lambda: self.device.set_timer(int(value)))
 
 
 class DreameDehumHumidityTarget(DreameDehumEntity, NumberEntity):
@@ -76,4 +76,4 @@ class DreameDehumHumidityTarget(DreameDehumEntity, NumberEntity):
         return value if type(value) is int and self.native_min_value <= value <= self.native_max_value else None
 
     async def async_set_native_value(self, value: float) -> None:
-        await self.coordinator.async_command(self.device.set_target_humidity(self.data, value))
+        await self.coordinator.async_command(lambda: self.device.set_target_humidity(self.data, value))

@@ -62,6 +62,7 @@ class FakeCloud:
         self.calls: list[tuple[Any, ...]] = []
         self.login_error: Exception | None = None
         self.read_error: Exception | None = None
+        self.read_errors: dict[tuple[int, int], Exception] = {}
         self.write_error: Exception | None = None
 
     async def login(self) -> None:
@@ -78,6 +79,9 @@ class FakeCloud:
         if self.read_error:
             raise self.read_error
         self.calls.append(("get", tuple(addresses)))
+        for address in addresses:
+            if address in self.read_errors:
+                raise self.read_errors[address]
         return {a: self.values[a] for a in addresses if a in self.values}
 
     async def set_property(self, did: str, host: str | None, siid: int, piid: int, value: Any) -> None:
@@ -108,6 +112,7 @@ def cloud() -> Iterator[FakeCloud]:
     fake = FakeCloud()
     with (
         patch("custom_components.dreame_dehum.DreameCloud", return_value=fake),
+        patch("custom_components.dreame_dehum.coordinator.POST_WRITE_SETTLE", 0),
         patch("custom_components.dreame_dehum.config_flow.DreameCloud", return_value=fake),
     ):
         yield fake

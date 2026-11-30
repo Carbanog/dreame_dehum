@@ -42,6 +42,6 @@ class DreameDehumSelect(DreameDehumEntity, SelectEntity):
         value = next(v for v, name in self._values.items() if name == option)
         if self._key == "fan_speed":
             # The user selects Custom mode explicitly before adjusting the fan.
-            await self.coordinator.async_command(self.device.set_fan_speed(self.data, value))
+            await self.coordinator.async_command(lambda: self.device.set_fan_speed(self.data, value))
         else:
             await self.coordinator.async_write(self._key, value)

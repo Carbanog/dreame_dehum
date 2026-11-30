@@ -47,6 +47,10 @@ class CannotConnect(DreameError):
     """The cloud couldn't be reached or returned something unusable."""
 
 
+class RateLimited(CannotConnect):
+    """Dreamehome asked the client to slow down."""
+
+
 class AuthFailed(DreameError):
     """The account was rejected."""
 
@@ -175,6 +179,8 @@ class DreameCloud:
             return await self._post_json(path, payload, reauth=False)
         if status == 401:
             raise AuthFailed("Session rejected")
+        if status == 429:
+            raise RateLimited("Dreamehome is limiting requests (HTTP 429)")
         if status != 200 or not isinstance(body, dict):
             raise CannotConnect(f"HTTP {status}")
         return body
@@ -183,7 +189,10 @@ class DreameCloud:
         """Return every device on the account."""
         body = await self._post_json("/dreame-user-iot/iotuserbind/device/listV2", {})
         try:
-            return list(body["data"]["page"]["records"])
+            records = body["data"]["page"]["records"]
+            if not isinstance(records, list):
+                raise TypeError
+            return [record for record in records if isinstance(record, dict)]
         except (KeyError, TypeError) as err:
             raise CannotConnect("Unexpected device list") from err
 
@@ -213,17 +222,18 @@ class DreameCloud:
     ) -> dict[tuple[int, int], Any]:
         """Read properties. Missing or failed ones are left out of the result."""
         params = [{"did": did, "siid": s, "piid": p} for s, p in addresses]
-        try:
-            result = await self._command(did, host, "get_properties", params)
-        except CannotConnect:
-            # Reads are idempotent, so one retry is safe.
-            result = await self._command(did, host, "get_properties", params)
+        result = await self._command(did, host, "get_properties", params)
         values: dict[tuple[int, int], Any] = {}
         for item in result if isinstance(result, list) else []:
+            if not isinstance(item, dict):
+                continue
+            siid, piid = item.get("siid"), item.get("piid")
+            if type(siid) is not int or type(piid) is not int or (siid, piid) not in addresses:
+                continue
             # The cloud sometimes returns code 0 with a null value for one poll.
             value = item.get("value")
             if item.get("code") == 0 and value is not None and value not in _MISSING_VALUES:
-                values[(item["siid"], item["piid"])] = value
+                values[(siid, piid)] = value
         return values
 
     async def set_property(self, did: str, host: str | None, siid: int, piid: int, value: Any) -> None:

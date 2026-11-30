@@ -18,10 +18,19 @@ async def test_missing_addresses_are_dropped() -> None:
         {"siid": 8, "piid": 1, "code": 0, "value": -4005},  # no such service
         {"siid": 3, "piid": 2, "code": 0, "value": None},
         {"siid": 3, "piid": 3, "code": -1, "value": 20},
+        {"code": 0, "value": 1},
+        {"siid": 7, "piid": 7, "code": 0, "value": 1},
     ]
     cloud._command = AsyncMock(return_value=reply)  # type: ignore[method-assign]
     values = await cloud.get_properties("1", None, [(2, 1), (2, 8), (8, 1), (3, 2), (3, 3)])
     assert values == {(2, 1): 1}
+
+
+async def test_inventory_ignores_malformed_rows() -> None:
+    cloud = DreameCloud(MagicMock(), "user@example.com", "synthetic-password", "eu")
+    device = {"did": "4242", "model": "dreame.dehum.u2512"}
+    cloud._post_json = AsyncMock(return_value={"data": {"page": {"records": [None, "unusable", device]}}})  # type: ignore[method-assign]
+    assert await cloud.get_devices() == [device]
 
 
 @pytest.mark.parametrize("operation", ["login", "get_devices"])

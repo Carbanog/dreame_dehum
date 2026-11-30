@@ -31,5 +31,7 @@ MAX_MISSED_POLLS = 2
 # values until this many polls in a row have failed.
 MAX_FAILED_POLLS = 3
 
-# The cloud lags a few seconds behind writes; refresh after this delay.
+# Bounded readback for an acknowledged write, followed by a coalesced full read.
+POST_WRITE_SETTLE = 1
+POST_WRITE_READ_TIMEOUT = 4
 POST_WRITE_REFRESH = timedelta(seconds=8)

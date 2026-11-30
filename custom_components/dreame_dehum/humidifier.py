@@ -76,10 +76,10 @@ class DreameDehumidifier(DreameDehumEntity, HumidifierEntity):
         return value if isinstance(value, (int, float)) else None
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        await self.coordinator.async_command(self.device.set_power(True))
+        await self.coordinator.async_command(lambda: self.device.set_power(True))
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self.coordinator.async_command(self.device.set_power(False))
+        await self.coordinator.async_command(lambda: self.device.set_power(False))
 
     async def async_set_mode(self, mode: str) -> None:
         value = next(v for v, name in self._modes.items() if name == mode)

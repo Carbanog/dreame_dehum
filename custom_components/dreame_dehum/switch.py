@@ -44,9 +44,9 @@ class DreameDehumSwitch(DreameDehumEntity, SwitchEntity):
 
     async def _async_set_switch(self, on: bool) -> None:
         if self._key == "power":
-            await self.coordinator.async_command(self.device.set_power(on))
+            await self.coordinator.async_command(lambda: self.device.set_power(on))
         elif self._key == "air_drying":
-            await self.coordinator.async_command(self.device.set_air_drying(self.data, on))
+            await self.coordinator.async_command(lambda: self.device.set_air_drying(self.data, on))
         else:
             await self.coordinator.async_write(self._key, int(on))
 

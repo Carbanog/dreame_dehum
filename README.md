@@ -46,11 +46,12 @@ El sensor binario **Encendido** se activa desde el precalentamiento. Una transic
 - Temporizador de **1 a 12 horas**. Ajusta a **0** para cancelarlo.
 - Secado de aire y secado automático tras el apagado. El secado manual puede iniciarse cuando el DD20 está encendido.
 
-Al instalar la beta, los controles se muestran sin configuración adicional. Al cambiar un ajuste, Home Assistant espera la lectura de Dreamehome para mostrar el estado.
+Al instalar la beta, los controles se muestran sin configuración adicional. Tras un comando, Home Assistant intenta leer el ajuste para confirmar el cambio. Si Dreamehome tarda en reflejarlo, el siguiente sondeo vuelve a comprobarlo.
 
 ## Ayuda y privacidad
 
 - **El dispositivo no aparece.** Comprueba que el DD20 esté vinculado a Dreamehome, que uses la región de esa cuenta y que el modelo coincida.
+- **El equipo está apagado o sin conexión.** Las entidades pueden aparecer como no disponibles hasta que Dreamehome vuelva a responder.
 - **Las lecturas tardan en actualizarse.** Espera al siguiente sondeo. El intervalo se puede ajustar en las opciones de la integración.
 - **Home Assistant pide reautenticar.** Introduce de nuevo las credenciales desde el aviso de Home Assistant.
 

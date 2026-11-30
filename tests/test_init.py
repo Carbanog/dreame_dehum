@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from unittest.mock import patch
+
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
@@ -9,11 +11,11 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 import pytest
 
-from custom_components.dreame_dehum.api import AuthFailed, CannotConnect
-from custom_components.dreame_dehum.const import DOMAIN, MAX_FAILED_POLLS
+from custom_components.dreame_dehum.api import AuthFailed, CannotConnect, RateLimited
+from custom_components.dreame_dehum.const import DOMAIN, MAX_FAILED_POLLS, MAX_MISSED_POLLS
 from custom_components.dreame_dehum.diagnostics import async_get_config_entry_diagnostics
 
-from .conftest import FakeCloud, make_entry
+from .conftest import FakeCloud, device_record, make_entry
 
 HUMIDITY_SENSOR = "sensor.test_dehumidifier_humidity"
 
@@ -129,7 +131,7 @@ async def test_dd20_controls_send_only_the_selected_setting(
 
     await hass.services.async_call(domain, service, {"entity_id": entity_id, **data}, blocking=True)
     assert cloud.writes == [("set", *command)]
-    assert hass.states.get(entity_id).state == before.state
+    assert ("get", (command[:2],)) in cloud.calls
     await entry.runtime_data.async_refresh()
     await hass.async_block_till_done()
     assert cloud.writes == [("set", *command)]
@@ -187,10 +189,80 @@ async def test_device_info(hass: HomeAssistant, cloud: FakeCloud) -> None:
     assert not device.connections
 
 
-async def test_unreachable_cloud_retries_setup(hass: HomeAssistant, cloud: FakeCloud) -> None:
+async def test_initial_offline_device_loads_and_recovers(hass: HomeAssistant, cloud: FakeCloud) -> None:
     cloud.read_error = CannotConnect("down")
     entry = await _setup(hass)
-    assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert entry.state is ConfigEntryState.LOADED
+    assert hass.states.get(HUMIDITY_SENSOR).state == STATE_UNAVAILABLE
+    assert hass.states.get("number.test_dehumidifier_set_timer").state == STATE_UNAVAILABLE
+
+    cloud.read_error = None
+    await entry.runtime_data.async_refresh()
+    assert hass.states.get(HUMIDITY_SENSOR).state == "70"
+    assert float(hass.states.get("number.test_dehumidifier_set_timer").state) == 0
+
+
+async def test_partial_read_keeps_other_entities_current_and_recovers_grace(
+    hass: HomeAssistant, cloud: FakeCloud
+) -> None:
+    entry = await _setup(hass)
+    coordinator = entry.runtime_data
+    swing = "switch.test_dehumidifier_swing_control"
+    cloud.values[(3, 2)] = 66
+    cloud.read_errors[(7, 7)] = CannotConnect("batch failed")
+    for _ in range(MAX_MISSED_POLLS):
+        await coordinator.async_refresh()
+        assert hass.states.get(swing).state == "on"
+    await coordinator.async_refresh()
+    assert hass.states.get(HUMIDITY_SENSOR).state == "66"
+    assert hass.states.get(swing).state == STATE_UNAVAILABLE
+
+    cloud.read_errors.clear()
+    await coordinator.async_refresh()
+    cloud.read_errors[(7, 7)] = CannotConnect("batch failed again")
+    await coordinator.async_refresh()
+    assert hass.states.get(swing).state == "on"
+
+
+async def test_poll_stops_after_rate_limit(hass: HomeAssistant, cloud: FakeCloud) -> None:
+    entry = await _setup(hass)
+    cloud.calls.clear()
+    cloud.read_errors[(2, 1)] = RateLimited("HTTP 429")
+    await entry.runtime_data.async_refresh()
+    assert len(cloud.calls) == 1
+    assert hass.states.get(HUMIDITY_SENSOR).state == "70"
+
+
+async def test_write_reports_confirmed_child_lock_and_ignores_stale_swing(
+    hass: HomeAssistant, cloud: FakeCloud
+) -> None:
+    entry = await _setup(hass)
+    child_lock = "switch.test_dehumidifier_child_lock_control"
+    swing = "switch.test_dehumidifier_swing_control"
+    await hass.services.async_call("switch", "turn_on", {"entity_id": child_lock}, blocking=True)
+    assert hass.states.get(child_lock).state == "on"
+
+    read = cloud.get_properties
+
+    async def read_with_stale_swing(did, host, addresses):
+        if addresses == [(7, 7)]:
+            return {(7, 7): 1}
+        return await read(did, host, addresses)
+
+    with patch.object(cloud, "get_properties", side_effect=read_with_stale_swing):
+        await hass.services.async_call("switch", "turn_off", {"entity_id": swing}, blocking=True)
+    assert hass.states.get(swing).state == "on"
+    await entry.runtime_data.async_refresh()
+    assert hass.states.get(swing).state == "off"
+    assert cloud.writes == [("set", 5, 1, 1), ("set", 7, 7, 0)]
+
+
+async def test_other_dreame_devices_do_not_affect_dd20(hass: HomeAssistant, cloud: FakeCloud) -> None:
+    cloud.devices.insert(0, device_record(model="dreame.airp.test", did="987654321", name="Test Purifier"))
+    entry = await _setup(hass)
+    assert entry.state is ConfigEntryState.LOADED
+    assert hass.states.get(HUMIDITY_SENSOR).state == "70"
+    assert not cloud.writes
 
 
 async def test_short_cloud_outage_keeps_last_values(hass: HomeAssistant, cloud: FakeCloud) -> None:
