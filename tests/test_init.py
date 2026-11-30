@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
@@ -13,6 +13,7 @@ import pytest
 
 from custom_components.dreame_dehum.api import AuthFailed, CannotConnect, RateLimited
 from custom_components.dreame_dehum.const import DOMAIN, MAX_FAILED_POLLS, MAX_MISSED_POLLS
+from custom_components.dreame_dehum.device import NotAllowed
 from custom_components.dreame_dehum.diagnostics import async_get_config_entry_diagnostics
 
 from .conftest import FakeCloud, device_record, make_entry
@@ -137,16 +138,40 @@ async def test_dd20_controls_send_only_the_selected_setting(
     assert cloud.writes == [("set", *command)]
 
 
-async def test_custom_settings_never_switch_modes_implicitly(hass: HomeAssistant, cloud: FakeCloud) -> None:
-    cloud.values[(2, 3)] = 0
-    await _setup(hass)
-    for domain, service, entity_id, data in (
-        ("select", "select_option", "select.test_dehumidifier_set_fan_speed", {"option": "high"}),
-        ("number", "set_value", "number.test_dehumidifier_set_target_humidity", {"value": 65}),
-    ):
-        with pytest.raises(HomeAssistantError, match="Custom mode"):
-            await hass.services.async_call(domain, service, {"entity_id": entity_id, **data}, blocking=True)
+async def test_manual_controls_follow_confirmed_mode(hass: HomeAssistant, cloud: FakeCloud) -> None:
+    entry = await _setup(hass)
+    coordinator = entry.runtime_data
+    fan = "select.test_dehumidifier_set_fan_speed"
+    target = "number.test_dehumidifier_set_target_humidity"
+    for mode in (0, 1, 2, None, 3):
+        cloud.values[(2, 3)] = mode
+        await coordinator.async_refresh()
+        assert (hass.states.get(fan).state != STATE_UNAVAILABLE) is (mode == 3)
+        assert (hass.states.get(target).state != STATE_UNAVAILABLE) is (mode == 3)
+        assert hass.states.get("sensor.test_dehumidifier_fan_speed").state == "low"
+        assert hass.states.get("sensor.test_dehumidifier_target_humidity").state == "55"
+        if mode != 3:
+            with pytest.raises(NotAllowed, match="Custom mode"):
+                await coordinator.device.set_fan_speed(coordinator.data, 1)
+            with pytest.raises(NotAllowed, match="Custom mode"):
+                await coordinator.device.set_target_humidity(coordinator.data, 65)
     assert not cloud.writes
+
+
+async def test_rapid_switch_commands_are_spaced_without_replays(hass: HomeAssistant, cloud: FakeCloud) -> None:
+    await _setup(hass)
+    entity_id = "switch.test_dehumidifier_swing_control"
+    with (
+        patch("custom_components.dreame_dehum.device.MIN_WRITE_INTERVAL", 3),
+        patch("custom_components.dreame_dehum.device.monotonic", side_effect=[100, 100, 101, 103]),
+        patch("custom_components.dreame_dehum.device.sleep", new_callable=AsyncMock) as wait,
+    ):
+        await hass.services.async_call("switch", "turn_off", {"entity_id": entity_id}, blocking=True)
+        wait.assert_not_awaited()
+        await hass.services.async_call("switch", "turn_on", {"entity_id": entity_id}, blocking=True)
+        wait.assert_awaited_once_with(2)
+    assert cloud.writes == [("set", 7, 7, 0), ("set", 7, 7, 1)]
+    assert hass.states.get(entity_id).state == "on"
 
 
 async def test_air_drying_requires_a_running_unit(hass: HomeAssistant, cloud: FakeCloud) -> None:

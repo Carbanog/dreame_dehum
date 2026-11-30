@@ -34,6 +34,10 @@ class DreameDehumSelect(DreameDehumEntity, SelectEntity):
         self._attr_options = list(self._values.values())
 
     @property
+    def available(self) -> bool:
+        return super().available and (self._key != "fan_speed" or self.device.is_manual_mode(self.data))
+
+    @property
     def current_option(self) -> str | None:
         value = self.raw_value
         return self._values.get(value) if type(value) is int else None

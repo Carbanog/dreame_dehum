@@ -7,10 +7,12 @@ DreameCloud directly.
 
 from __future__ import annotations
 
+from asyncio import sleep
+from time import monotonic
 from typing import Any
 
 from .api import AuthFailed, DreameCloud, DreameError, RateLimited
-from .const import READ_BATCH_SIZE
+from .const import MIN_WRITE_INTERVAL, READ_BATCH_SIZE
 from .profiles import Kind, Profile
 
 
@@ -26,6 +28,7 @@ class DreameDevice:
         self.profile = profile
         self.did = did
         self.host = host
+        self._next_write_at = 0.0
 
     async def read_all(self) -> dict[str, Any]:
         """Read every property in the profile, keyed by property key."""
@@ -76,7 +79,13 @@ class DreameDevice:
             raise NotAllowed(f"{self.profile.name}: {key} can't be written")
         if type(value) is not int or value not in prop.values:
             raise NotAllowed(f"{self.profile.name}: {value} isn't an allowed value for {key}")
-        await self.cloud.set_property(self.did, self.host, prop.siid, prop.piid, value)
+        remaining = self._next_write_at - monotonic()
+        if remaining > 0:
+            await sleep(remaining)
+        try:
+            await self.cloud.set_property(self.did, self.host, prop.siid, prop.piid, value)
+        finally:
+            self._next_write_at = monotonic() + MIN_WRITE_INTERVAL
         return key, value
 
     # --- dehumidifier operations -------------------------------------------
@@ -90,15 +99,20 @@ class DreameDevice:
         value = self.profile.power_on if on else self.profile.power_off
         return await self.write("power", value)
 
+    def is_manual_mode(self, data: dict[str, Any]) -> bool:
+        """Return whether the last confirmed mode permits manual adjustments."""
+        value = data.get("mode")
+        return type(value) is int and value == self.profile.manual_mode
+
     async def set_fan_speed(self, data: dict[str, Any], speed: int) -> tuple[str, int]:
         """Adjust the fan while the DD20 is in Custom mode."""
-        if data.get("mode") != self.profile.manual_mode:
+        if not self.is_manual_mode(data):
             raise NotAllowed("Select Custom mode before changing the fan speed")
         return await self.write("fan_speed", speed)
 
     async def set_target_humidity(self, data: dict[str, Any], value: float) -> tuple[str, int]:
         """Adjust the humidity target while the DD20 is in Custom mode."""
-        if data.get("mode") != self.profile.manual_mode:
+        if not self.is_manual_mode(data):
             raise NotAllowed("Select Custom mode before changing the humidity target")
         return await self.write("target_humidity", self.snap_humidity(value))
 

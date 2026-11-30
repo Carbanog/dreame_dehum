@@ -31,6 +31,9 @@ MAX_MISSED_POLLS = 2
 # values until this many polls in a row have failed.
 MAX_FAILED_POLLS = 3
 
+# Give the device time to apply one command before sending the next.
+MIN_WRITE_INTERVAL = 3
+
 # Bounded readback for an acknowledged write, followed by a coalesced full read.
 POST_WRITE_SETTLE = 1
 POST_WRITE_READ_TIMEOUT = 4

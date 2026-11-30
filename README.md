@@ -42,11 +42,11 @@ El sensor binario **Encendido** se activa desde el precalentamiento. Una transic
 ## Controles
 
 - Encendido y apagado, modo, oscilación, bloqueo infantil, tono de tecla y plasma.
-- Consigna de **40 a 80 %** en pasos de **5 %** y velocidad del ventilador. Selecciona **Personalizado** y espera a que se refleje el modo antes de cambiar esos ajustes.
+- Consigna de **40 a 80 %** en pasos de **5 %** y velocidad del ventilador. Estos controles aparecen como no disponibles en otros modos. Selecciona **Personalizado** y espera a que se refleje el cambio.
 - Temporizador de **1 a 12 horas**. Ajusta a **0** para cancelarlo.
 - Secado de aire y secado automático tras el apagado. El secado manual puede iniciarse cuando el DD20 está encendido.
 
-Al instalar la beta, los controles se muestran sin configuración adicional. Tras un comando, Home Assistant intenta leer el ajuste para confirmar el cambio. Si Dreamehome tarda en reflejarlo, el siguiente sondeo vuelve a comprobarlo.
+Al instalar la beta, los controles se muestran sin configuración adicional. Tras un comando, Home Assistant intenta leer el ajuste para confirmar el cambio. Si Dreamehome tarda en reflejarlo, el siguiente sondeo vuelve a comprobarlo. Las escrituras sucesivas al mismo DD20 se envían en orden, dejando al menos tres segundos entre el final de una y el inicio de la siguiente.
 
 ## Ayuda y privacidad
 

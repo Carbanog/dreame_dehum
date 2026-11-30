@@ -113,6 +113,7 @@ def cloud() -> Iterator[FakeCloud]:
     with (
         patch("custom_components.dreame_dehum.DreameCloud", return_value=fake),
         patch("custom_components.dreame_dehum.coordinator.POST_WRITE_SETTLE", 0),
+        patch("custom_components.dreame_dehum.device.MIN_WRITE_INTERVAL", 0),
         patch("custom_components.dreame_dehum.config_flow.DreameCloud", return_value=fake),
     ):
         yield fake

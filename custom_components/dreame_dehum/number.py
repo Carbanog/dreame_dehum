@@ -71,6 +71,10 @@ class DreameDehumHumidityTarget(DreameDehumEntity, NumberEntity):
         self._attr_native_step = self.profile.humidity_step
 
     @property
+    def available(self) -> bool:
+        return super().available and self.device.is_manual_mode(self.data)
+
+    @property
     def native_value(self) -> float | None:
         value = self.raw_value
         return value if type(value) is int and self.native_min_value <= value <= self.native_max_value else None
