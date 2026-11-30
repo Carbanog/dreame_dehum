@@ -13,16 +13,16 @@ Supervisa y ajusta el deshumidificador Dreame DD20 desde Home Assistant a travé
 | Configuración | DD20 vinculado a una cuenta de Dreamehome |
 | Conexión | Nube de Dreamehome mediante HTTPS, con sondeo cada 30 segundos por defecto |
 
-La integración es comunitaria. Esta beta expone los controles directamente y conserva los 14 sensores anteriores. Los comandos están pendientes de validar en un DD20 físico. El acceso LAN y el estado del prefiltro están pendientes.
+La integración es comunitaria. Incluye 11 controles y 14 sensores para el DD20. El acceso LAN y el estado del prefiltro están pendientes.
 
 ## Instalación desde Marketplace
 
 1. En Home Assistant, abre **Ajustes → Marketplace** y selecciona **Añadir desde enlace**.
 2. Introduce `https://github.com/Carbanog/dreame_dehum` y selecciona **Añadir**. Conecta tu cuenta de GitHub si Marketplace lo solicita.
-3. Abre **Dreame Dehumidifier**, selecciona **Instalar** y revisa que el cuadro muestre la versión `v0.1.8` o una posterior. Reinicia Home Assistant si se indica.
+3. Abre **Dreame Dehumidifier**, selecciona **Instalar** y revisa que el cuadro muestre la versión `v0.1.9` o una posterior. Reinicia Home Assistant si se indica.
 4. Si no se abre la configuración al terminar, ve a **Ajustes → Dispositivos y servicios → Añadir integración** y elige **Dreame Dehumidifier**. Introduce las credenciales en Home Assistant, selecciona la región de tu cuenta de Dreamehome y elige el DD20.
 
-Si ya tienes instalada la versión de laboratorio, busca la actualización en **Ajustes → Actualizaciones**. Conserva la entrada de integración para mantener las entidades existentes y reinicia después de actualizar. El proyecto original comparte el dominio `dreame_dehum`, así que usa una sola variante por instalación.
+Si ya tienes instalada la integración, busca la actualización en **Ajustes → Actualizaciones**. Conserva la entrada de integración para mantener las entidades existentes y reinicia después de actualizar. El proyecto original comparte el dominio `dreame_dehum`, así que usa una sola variante por instalación.
 
 Consulta la [guía oficial de Marketplace](https://www.home-assistant.io/integrations/marketplace/#custom-repositories) para conectar GitHub o añadir repositorios personalizados.
 
@@ -46,7 +46,7 @@ El sensor binario **Encendido** se activa desde el precalentamiento. Una transic
 - Temporizador de **1 a 12 horas**. Ajusta a **0** para cancelarlo.
 - Secado de aire y secado automático tras el apagado. El secado manual puede iniciarse cuando el DD20 está encendido.
 
-Al instalar la beta, los controles se muestran sin configuración adicional. Tras un comando, Home Assistant intenta leer el ajuste para confirmar el cambio. Si Dreamehome tarda en reflejarlo, el siguiente sondeo vuelve a comprobarlo. Las escrituras sucesivas al mismo DD20 se envían en orden, dejando al menos tres segundos entre el final de una y el inicio de la siguiente.
+Los controles se muestran sin configuración adicional. Tras un comando, Home Assistant intenta leer el ajuste para confirmar el cambio. Si Dreamehome tarda en reflejarlo, el siguiente sondeo vuelve a comprobarlo. Las escrituras sucesivas al mismo DD20 se envían en orden, dejando al menos tres segundos entre el final de una y el inicio de la siguiente.
 
 ## Ayuda y privacidad
 
